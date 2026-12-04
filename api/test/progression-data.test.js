@@ -91,10 +91,11 @@ test('another rule gets no double-progression decision; timed and cardio exercis
   assert.equal(out[0].range, undefined);
 });
 
-test('the deload picture: only real dates', () => {
+test('the deload picture: the schedule, only real dates', () => {
   assert.equal(deloadOf({}), null);
-  assert.deepEqual(deloadOf({ deloadWeek: { start: '2026-10-01', ended: '2026-10-04' }, deloadSkipped: '2026-11-01' }), { lastWeek: '2026-10-01', endedEarly: '2026-10-04', skipped: '2026-11-01' });
-  assert.equal(deloadOf({ deloadWeek: { start: 'soon' } }), null);
+  assert.deepEqual(deloadOf({ deloadCycle: { every: 5, from: '2026-10-05', extra: ['2026-11-30'], skip: ['soon'], auto: false } }), { every: 5, from: '2026-10-05', extra: ['2026-11-30'], auto: false });
+  assert.equal(deloadOf({ deloadCycle: { every: 5, from: 'soon' } }), null);
+  assert.equal(deloadOf({ deloadCycle: { every: 99, from: '2026-10-05' } }), null);
 });
 
 test('the volume table from the app is bounded and typed', () => {
@@ -105,12 +106,12 @@ test('the volume table from the app is bounded and typed', () => {
 });
 
 test('a plan, a review and a question carry progression, deload and volume; a debrief does not', () => {
-  const S = plan({}, { workouts: [session('2026-11-02', 60, [12, 2], [12, 2], [12, 1])], deloadWeek: { start: '2026-10-01' } });
+  const S = plan({}, { workouts: [session('2026-11-02', 60, [12, 2], [12, 2], [12, 1])], deloadCycle: { every: 5, from: '2026-10-05' } });
   const volume = [{ slug: 'chest', sets: 9, lo: 10, hi: 20, status: 'below' }];
   for (const kind of ['create', 'review', 'ask']) {
     const p = payload.build(S, { handle: 'h', kind, volume, now: Date.parse('2026-11-09T12:00:00Z') });
     assert.equal(p.progression?.[0]?.next?.kind, 'up', kind);
-    assert.deepEqual(p.deload, { lastWeek: '2026-10-01' }, kind);
+    assert.deepEqual(p.deload, { every: 5, from: '2026-10-05' }, kind);
     assert.deepEqual(p.volume, [{ muscle: 'chest', sets: 9, target: [10, 20], status: 'below' }], kind);
   }
   const d = payload.build({ ...S, workouts: [{ id: 'w1', ...session('2026-11-02', 60, [12, 2]) }] }, { handle: 'h', kind: 'debrief', workoutId: 'w1', volume });

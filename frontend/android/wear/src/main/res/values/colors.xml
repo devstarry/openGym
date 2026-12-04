@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The app's lime accent and dark look (frontend/src/index.css: green and bg). -->
-    <color name="accent">#FF30D158</color>
+    <!-- My Gym: the blue accent (frontend/src/index.css, sky) and the launcher icon background. -->
+    <color name="accent">#FF385DFF</color>
+    <color name="brand">#FF385DFF</color>
     <color name="launcher_bg">#FF141519</color>
 </resources>

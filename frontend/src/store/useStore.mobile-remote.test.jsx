@@ -12,6 +12,8 @@
    Capacitor plugins (an in-memory Directory.Data), and fetch, which plays the self-hosted server
    at BASE and Capacitor's local server for any other URL. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+// My Gym: the one-time deload-week switch (useStore myGymDeload) is marked done, so it is not
+// one more owed change in these sync counts.
 import { syncFingerprint } from '../lib/sync-changes.js'
 
 const h = vi.hoisted(() => {
@@ -110,7 +112,7 @@ const { DEF } = await import('./useStore.js')
 // `synced`: it last agreed with the server under this version, so it knows what that copy was.
 function pairedPhone({ localStorage: withLocal = true, mirror, synced = true } = {}) {
   h.files.clear()
-  localStorage.clear()
+  localStorage.clear(); localStorage.setItem('mygym_deload5', '1')
   const S = { ...clone(DEF), ...clone(SERVER_STATE) }
   delete S._rev
   h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'remote', base: BASE, token: 'TOKEN-OLD', user: USER }))
@@ -128,7 +130,7 @@ function pairedPhone({ localStorage: withLocal = true, mirror, synced = true } =
 // that says local, and no marker or dirty flag (the fake pushes into index.html cleared them).
 function zombiePhone(local) {
   h.files.clear()
-  localStorage.clear()
+  localStorage.clear(); localStorage.setItem('mygym_deload5', '1')
   localStorage.setItem('gym_user', JSON.stringify(USER))
   localStorage.setItem('gym_owner', USER.id)
   localStorage.setItem('gym_guest', '1')
@@ -154,7 +156,7 @@ afterEach(async () => {
   await sleep(20)
   for (const s of stores) s.setState({ user: null, ready: false })
   stores = []
-  localStorage.clear()
+  localStorage.clear(); localStorage.setItem('mygym_deload5', '1')
   vi.useRealTimers()
 })
 
@@ -502,7 +504,7 @@ describe('the file mirror never brings back a copy that is not this account\'s l
 
   it('a phone that kept its own workouts out of the account does not push them in on the next start', async () => {
     h.files.clear()
-    localStorage.clear()
+    localStorage.clear(); localStorage.setItem('mygym_deload5', '1')
     const local = { ...clone(DEF), _ts: Date.now(), workouts: [workout('mine', '2026-09-20')] }
     localStorage.setItem('gym_state_v1', JSON.stringify(local))
     h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'local' }))
@@ -608,7 +610,7 @@ describe('a request that never answers', () => {
 
 describe('the first-start permission steps (views/PermissionSteps.jsx)', () => {
   const firstLaunch = async () => {
-    h.files.clear(); localStorage.clear()
+    h.files.clear(); localStorage.clear(); localStorage.setItem('mygym_deload5', '1')
     const useStore = await freshStore()
     await useStore.getState().boot()
     expect(useStore.getState().needsMobileOnboarding).toBe(true)

@@ -122,13 +122,20 @@ export function progressionOf(S) {
 
 const iso = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 
-/** The deload-week picture: when the last one started (and was ended early), and the last "Not now". */
+const isoList = v => list(v).map(iso).filter(Boolean).sort().slice(-6);
+
+/**
+ * The deload-week schedule (openGym's S.deloadCycle, frontend lib/deload-cycle.js): a lighter
+ * week every `every` weeks counted from the week starting `from` (the deloads are the weeks
+ * from + every−1, from + 2·every−1, …), weeks added by hand (`extra`), taken out (`skip`) or
+ * pushed back one (`shift`), and whether the app suggests one by itself (`auto`).
+ */
 export function deloadOf(S) {
-  const w = S?.deloadWeek;
+  const c = S?.deloadCycle && typeof S.deloadCycle === 'object' ? S.deloadCycle : {};
   const out = {};
-  if (iso(w?.start)) out.lastWeek = iso(w.start);
-  if (iso(w?.ended)) out.endedEarly = iso(w.ended);
-  if (iso(S?.deloadSkipped)) out.skipped = iso(S.deloadSkipped);
+  if (Number.isInteger(c.every) && c.every >= 3 && c.every <= 12 && iso(c.from)) { out.every = c.every; out.from = iso(c.from); }
+  for (const k of ['extra', 'skip', 'shift']) { const l = isoList(c[k]); if (l.length) out[k] = l; }
+  if (c.auto === false) out.auto = false;
   return Object.keys(out).length ? out : null;
 }
 

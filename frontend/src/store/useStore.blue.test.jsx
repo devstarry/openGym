@@ -9,7 +9,7 @@ vi.mock('../lib/api.js', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { api } from '../lib/api.js'
-import { useStore, BLUE_DONE } from './useStore.js'
+import { useStore, BLUE_DONE, DELOAD_DONE } from './useStore.js'
 
 const boot = async () => {
   api.mockImplementation(async path => {
@@ -40,5 +40,31 @@ describe('the old green accent', () => {
     useStore.setState(s => ({ S: { ...s.S, accent: 'orange' } }))
     await boot()
     expect(useStore.getState().S.accent).toBe('orange')
+  })
+})
+
+// openGym 1.4.6's deload weeks replaced My Gym's own every-5th-week deload.
+describe('the deload rhythm', () => {
+  it('starts at every 5 weeks on the first boot of a profile that has trained', async () => {
+    useStore.setState(s => ({ S: { ...s.S, workouts: [{ d: '2026-11-02', entries: [] }], deloadCycle: undefined } }))
+    await boot()
+    expect(useStore.getState().S.deloadCycle?.every).toBe(5)
+    expect(localStorage.getItem(DELOAD_DONE)).toBe('1')
+  })
+  it('leaves a new profile with no workouts as it is', async () => {
+    useStore.setState(s => ({ S: { ...s.S, workouts: [], deloadCycle: undefined } }))
+    await boot()
+    expect(useStore.getState().S.deloadCycle?.every || 0).toBe(0)
+  })
+  it('keeps a rhythm already chosen', async () => {
+    useStore.setState(s => ({ S: { ...s.S, deloadCycle: { every: 8, from: '2026-W40' } } }))
+    await boot()
+    expect(useStore.getState().S.deloadCycle.every).toBe(8)
+  })
+  it('runs once: turned off afterwards stays off', async () => {
+    localStorage.setItem(DELOAD_DONE, '1')
+    useStore.setState(s => ({ S: { ...s.S, workouts: [{ d: '2026-11-02', entries: [] }], deloadCycle: undefined } }))
+    await boot()
+    expect(useStore.getState().S.deloadCycle?.every || 0).toBe(0)
   })
 })

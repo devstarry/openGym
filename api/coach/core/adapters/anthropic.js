@@ -1,6 +1,7 @@
 /* Anthropic Messages API. */
 import { httpAdapter } from './http.js';
 import { SYSTEM_PROMPT } from '../system-prompt.js';
+import { addSource } from './openai.js';
 
 export const ANTHROPIC_VERSION = '2023-06-01';
 // My Gym: a request the model declines is answered by another model instead (server-side
@@ -54,6 +55,14 @@ const dropFormat = body => {
   return Object.keys(rest).length ? { ...b, output_config: rest } : b;
 };
 
+/* The web search tool version a model takes: the dynamic-filtering one on the 4.6 generation and
+ * newer, the basic one before it. */
+export function webSearchToolFor(model) {
+  const m = /claude-(?:opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d+))?/.exec(String(model || ''));
+  const v = m ? Number(m[1]) + (m[2] && m[2].length <= 2 ? Number(m[2]) / 10 : 0) : 0;
+  return v >= 4.6 && !/haiku-4/.test(String(model)) ? 'web_search_20260209' : 'web_search_20250305';
+}
+
 export const anthropicSpec = {
   id: 'anthropic',
   path: () => '/v1/messages',
@@ -68,7 +77,7 @@ export const anthropicSpec = {
   }),
   // The rules block is marked cacheable: identical for every job of a task, so subsequent
   // jobs read it from Anthropic's prompt cache at a tenth of the input price.
-  body: ({ model, prompt, system, schema, maxTokens, task }) => {
+  body: ({ model, prompt, system, schema, maxTokens, task, web }) => {
     const effort = effortFor(task);
     const format = schema && FORMAT_TASKS.has(task) ? { type: 'json_schema', schema: anthropicSchema(schema) } : null;
     const config = { ...(effort ? { effort } : {}), ...(format ? { format } : {}) };
@@ -80,7 +89,9 @@ export const anthropicSpec = {
         : SYSTEM_PROMPT,
       messages: [{ role: 'user', content: prompt }],
       ...(Object.keys(config).length ? { output_config: config } : {}),
-      fallbacks: 'default'
+      fallbacks: 'default',
+      // Web research: Anthropic's web search server tool, a few searches at most per answer.
+      ...(web ? { tools: [{ type: webSearchToolFor(model), name: 'web_search', max_uses: 3 }] } : {})
     };
   },
   // A 400 that refuses the schema (http.js namedRungs) is asked once more without it.
@@ -95,11 +106,47 @@ export const anthropicSpec = {
   // The answer is the text blocks. A `fallback` block only marks where another model took over
   // after a refusal; it holds no text and is passed over like a thinking block.
   readText: data => {
+    if (data.stop_reason === 'pause_turn') return { error: 'the web search took too long to finish; ask again' };
     if (data.stop_reason === 'refusal') return { error: 'the model declined this request' + (data.stop_details && data.stop_details.explanation ? ': ' + data.stop_details.explanation : '') };
-    const text = (data.content || []).filter(b => b && b.type === 'text').map(b => b.text).join('');
-    return { text, truncated: data.stop_reason === 'max_tokens' };
+    const blocks = data.content || [];
+    const text = blocks.filter(b => b && b.type === 'text').map(b => b.text).join('');
+    // Web research (the web_search server tool): the pages the text cites, then the results it read.
+    const sources = [];
+    blocks.forEach(b => (b && Array.isArray(b.citations) ? b.citations : []).forEach(c => addSource(sources, c && c.url, c && c.title)));
+    blocks.filter(b => b && b.type === 'web_search_tool_result' && Array.isArray(b.content))
+      .forEach(b => b.content.forEach(r => addSource(sources, r && r.url, r && r.title)));
+    return { text, truncated: data.stop_reason === 'max_tokens', ...(sources.length ? { sources } : {}) };
+  },
+  // Streamed (#1035): Messages API events folded back into one message.
+  stream: {
+    body: b => ({ ...b, stream: true }),
+    fold: events => foldMessageStream(events)
   },
   readModels: data => (data.data || []).map(m => m.id)
 };
 
 export default httpAdapter(anthropicSpec);
+
+/** Messages API stream events (message_start, content_block_start/delta, message_delta) as the
+ *  message a non-streamed call returns: text blocks with their citations, tool result blocks whole. */
+export function foldMessageStream(events) {
+  let msg = null;
+  const blocks = [];
+  for (const { data: ev } of events) {
+    if (!ev || typeof ev !== 'object') continue;
+    if (ev.type === 'message_start') msg = { ...(ev.message || {}), content: [] };
+    else if (ev.type === 'content_block_start' && Number.isInteger(ev.index)) blocks[ev.index] = { ...(ev.content_block || {}) };
+    else if (ev.type === 'content_block_delta' && Number.isInteger(ev.index)) {
+      const b = blocks[ev.index] || (blocks[ev.index] = { type: 'text', text: '' });
+      const d = ev.delta || {};
+      if (d.type === 'text_delta' && typeof d.text === 'string') b.text = (b.text || '') + d.text;
+      else if (d.type === 'citations_delta' && d.citation) (b.citations = b.citations || []).push(d.citation);
+    } else if (ev.type === 'message_delta') {
+      msg = msg || { content: [] };
+      if (ev.delta && ev.delta.stop_reason) msg.stop_reason = ev.delta.stop_reason;
+      if (ev.delta && ev.delta.stop_details) msg.stop_details = ev.delta.stop_details;
+    }
+  }
+  if (!msg && !blocks.length) return null;
+  return { ...(msg || {}), content: blocks.filter(Boolean) };
+}

@@ -149,3 +149,63 @@ describe('Library similar exercises', () => {
     expect(new Set(all).size).toBe(all.length)
   })
 })
+
+describe('Library gym filter while searching', () => {
+  const search = (host, text) => {
+    const input = host.querySelector('.search input')
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+    act(() => { setter.call(input, text); input.dispatchEvent(new Event('input', { bubbles: true })) })
+  }
+  const line = host => [...host.querySelectorAll('span')].find(el => el.textContent.startsWith('Not in "Home"'))
+  const homeOnlyDumbbells = () => {
+    mocks.S.equipProfiles = [{ id: 'home', name: 'Home', equipment: ['dumbbell'], accV: 1 }]
+    mocks.S.activeEquipId = 'home'
+    mocks.S.equipFilterOn = true
+  }
+
+  it('says how many matches the gym hid, and shows them all on a tap', () => {
+    homeOnlyDumbbells()
+    const host = render()
+    search(host, 'bench press')
+    const kept = names(host).length
+    expect(line(host).textContent).toMatch(/^Not in "Home": \d+ more$/)
+    expect(Number(line(host).textContent.match(/(\d+) more/)[1])).toBeGreaterThan(0)
+    act(() => line(host).nextSibling.click())
+    expect(line(host)).toBeUndefined()
+    expect(names(host).length).toBeGreaterThan(kept)
+  })
+  it('says nothing while browsing, or when the gym hid none of the matches', () => {
+    homeOnlyDumbbells()
+    const host = render()
+    expect(line(host)).toBeUndefined()
+    search(host, 'dumbbell curl')
+    expect(names(host).length).toBeGreaterThan(0)
+    expect(line(host)).toBeUndefined()
+  })
+})
+
+// Discord "Pick more than one equipment and type": the Filters sheet takes several, the strip
+// shows one chip per pick to clear.
+describe('Library filters, several picks', () => {
+  it('filters by any of two equipment picks and clears them one at a time', async () => {
+    const { useUI } = await import('../store/useUI.js')
+    useUI.setState({ sheets: [] })
+    const host = render()
+    act(() => { host.querySelector('.lib-fbtn').click() })
+    const sheet = useUI.getState().sheets.at(-1)
+    const sh = document.createElement('div'); document.body.appendChild(sh)
+    const root = createRoot(sh); mounted.push(root)
+    act(() => root.render(sheet.render(() => {})))
+    const chip = text => [...sh.querySelectorAll('.chip')].find(b => b.textContent.trim() === text)
+    act(() => { chip('dumbbell').click() })
+    act(() => { chip('cable').click() })
+    expect(chip('dumbbell').getAttribute('aria-pressed')).toBe('true')
+    expect(chip('cable').getAttribute('aria-pressed')).toBe('true')
+    const clears = () => [...host.querySelectorAll('.lib-filters .chip.on.ichip:not(.lib-fbtn)')].map(b => b.getAttribute('aria-label'))
+    expect(clears()).toEqual(['Clear: dumbbell', 'Clear: cable'])
+    const eqs = new Set([...host.querySelectorAll('.item .ss')].slice(1).map(x => x.textContent.split(' · ').at(-1)))
+    expect([...eqs].sort()).toEqual(['cable', 'dumbbell'])
+    act(() => { host.querySelector('.lib-filters .chip.on.ichip:not(.lib-fbtn)').click() })
+    expect(clears()).toEqual(['Clear: cable'])
+  })
+})
