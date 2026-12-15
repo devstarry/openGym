@@ -413,6 +413,7 @@ describe('CoachIntake — the answers themselves', () => {
     expect(mocks.S.coach.profile).toMatchObject({ daysPerWeek: 5, preferredDays: [0, 1, 5] })
   })
 
+
   // #620: Mon/Wed/Fri is the pre-selection for three. Left standing under a count of four, it
   // saved a profile asking for four days that preferred three nobody had picked.
   it('the pre-selected days follow the count while nobody has picked their own', () => {
@@ -445,7 +446,7 @@ describe('CoachIntake — the answers themselves', () => {
     expect(chips.length).toBeGreaterThan(2)
     act(() => chips[0].click()); act(() => chips[2].click()); act(() => chips[0].click())
     walkTo('Almost there'); cont()
-    expect(mocks.S.coach.profile.equipment).toEqual([chips[2].textContent])
+    expect(mocks.S.coach.profile.equipment).toEqual([chips[2].textContent.toLowerCase()])
   })
 
   it('the quick length chips and the two wheels write the same field', () => {

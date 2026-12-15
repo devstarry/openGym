@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RoutineEdit from './RoutineEdit.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { buildPlanBundle, parsePlan } from '../lib/plan-share.js'
-import { registerCustom } from '../lib/exercises.js'
+import { registerCustom } from '../lib/exercises.ts'
 
 const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 

@@ -14,7 +14,7 @@
 // so for each theme it is checked against that theme's backgrounds and, when it would vanish into
 // them (navy on black, pale yellow on white), made lighter or darker just far enough to be read.
 // A grey goes further, so it never looks like a switched-off button (THEMES below, accent.test.js).
-import { ACCENTS, ACCENT_INK } from './format.js'
+import { ACCENTS, ACCENT_INK } from './format.ts'
 
 // My Gym: blue (#385dff, the Blue preset) is both the colour a new profile starts on and the one
 // any copy without a usable choice draws. Upstream 1.4.5 made these its green (NEW_ACCENT brand,

@@ -6,5 +6,23 @@ export const CHECKIN_COPY = {
     "measure": "Your check-in is due. A few numbers, two minutes, then on with your day.",
     "photos": "Progress photo day. Same spot, same light, same proud face.",
     "both": "Check-in and progress photo are due. Five minutes, tops."
+  },
+  "ca": {
+    "title": "Hora del registre diari",
+    "measure": "Toca fer el registre diari. Uns quants valors, dos minuts i a continuar el dia.",
+    "photos": "Dia de foto de progrés. Mateix lloc, mateixa llum i mateix somriure d'orgull.",
+    "both": "Toca fer el registre diari i la foto de progrés. Cinc minuts com a molt."
+  },
+  "fi": {
+    "title": "Tilannekatsauksen aika",
+    "measure": "Tilannekatsaus odottaa. Muutama luku, kaksi minuuttia, ja sitten päivä jatkuu.",
+    "photos": "Edistymiskuvapäivä. Sama paikka, sama valo, sama ylpeä ilme.",
+    "both": "Tilannekatsaus ja edistymiskuva odottavat. Enintään viisi minuuttia."
+  },
+  "he": {
+    "title": "זמן צ׳ק-אין",
+    "measure": "הגיע הזמן לצ׳ק-אין. כמה מספרים, שתי דקות, ואז ממשיכים ביום.",
+    "photos": "יום תמונת התקדמות. אותו מקום, אותה תאורה, אותו פרצוף גאה.",
+    "both": "הגיע הזמן לצ׳ק-אין ולתמונת התקדמות. חמש דקות, לכל היותר."
   }
 };

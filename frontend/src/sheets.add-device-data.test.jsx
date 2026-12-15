@@ -2,7 +2,7 @@
 // The sign-in question about entries logged while signed out: a count of one reads in the
 // singular ("1 workout and 1 weigh-in"), per noun.
 import { afterEach, describe, expect, it } from 'vitest'
-import { _setLangState } from './lib/i18n-core.js'
+import { _setLangState } from './lib/i18n-core.ts'
 import { addDeviceDataMessage, addDeviceSetupMessage } from './sheets.jsx'
 
 afterEach(() => _setLangState('en', null, null, null))

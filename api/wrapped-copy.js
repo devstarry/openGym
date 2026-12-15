@@ -4,5 +4,17 @@ export const WRAPPED_COPY = {
   "en": {
     "title": "Your {0} in openGym is ready 🎉",
     "body": "Workouts, records and one very honest personality test. Tap to see your year."
+  },
+  "ca": {
+    "title": "El teu {0} a openGym ja és a punt 🎉",
+    "body": "Entrenaments, rècords i un test de personalitat ben sincer. Toca per veure el resum de l'any."
+  },
+  "fi": {
+    "title": "openGym-vuosikatsauksesi {0} on valmis 🎉",
+    "body": "Treenit, ennätykset ja yksi hyvin rehellinen persoonallisuustesti. Napauta ja katso vuotesi."
+  },
+  "he": {
+    "title": "ה-{0} שלך ב-openGym מוכן 🎉",
+    "body": "אימונים, שיאים ומבחן אישיות אחד כנה מאוד. הקשה כדי לראות את השנה שלך."
   }
 };

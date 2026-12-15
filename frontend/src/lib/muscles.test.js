@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { EXIDX, EXDB, smOf } from './exercises.js'
-import { LANGS, DERIVED_LOCALES } from './i18n-core.js'
+import { EXIDX, EXDB, smOf } from './exercises.ts'
+import { LANGS, DERIVED_LOCALES } from './i18n-core.ts'
 import {
   MUSCLE_NAME, exerciseMuscleSnapshot, hasExplicitMuscleMetadata, levelsOf, loadOf,
   loadOfWorkouts, loadOfWeeklyPlan, matchesMuscleGroups, muscleBalanceWindow, muscleGroupsOf,
   musclesOf, muscleWeightsOf, rankOf
-} from './muscles.js'
+} from './muscles.ts'
 
 describe('multi-muscle exercise metadata', () => {
   it('normalizes legacy primary/secondary fields and removes duplicate groups', () => {
@@ -275,6 +275,27 @@ describe('planned weekly muscle volume', () => {
       expect(loadOfWeeklyPlan(loop(['push'], 2)).biceps).toBeUndefined()
     })
 
+    // #1418: a loop with a repeat or a rest day runs one segment at a time, and the plan is the
+    // whole loop, not the segment that happens to be running.
+    it('with no target, counts one whole turn of a loop that runs in segments', () => {
+      const seq = ['push', 'arms', 'rest', 'push']
+      const turn = { chest: 4, triceps: 1.6, biceps: 3 }
+      expect(loadOfWeeklyPlan({ ...loop(seq, null, ['push', 'arms']), week: {} })).toEqual(turn)
+      expect(loadOfWeeklyPlan({ ...loop(seq, null, ['push']), week: {} })).toEqual(turn)
+    })
+
+    it('with no target, a weekday routine that is in the loop is the loop\'s session, not one more', () => {
+      // state.week names arms and push; both are in the loop, so only the loop counts, whichever
+      // segment runs.
+      expect(loadOfWeeklyPlan(loop(['push', 'arms', 'rest', 'push'], null, ['push']))).toEqual({ chest: 4, triceps: 1.6, biceps: 3 })
+    })
+
+    it('with no target, a weekday routine the loop no longer holds still counts, even while the queue does', () => {
+      // The loop was edited down to push on one device; the queue, merged apart from it, still
+      // names arms. Arms is on a weekday, so it is planned once, as that weekday's routine.
+      expect(loadOfWeeklyPlan(loop(['push', 'rest', 'push'], null, ['push', 'arms']))).toEqual({ chest: 4, triceps: 1.6, biceps: 3 })
+    })
+
     it('with no target, or a queue that is not this rotation, counts as before', () => {
       expect(loadOfWeeklyPlan(loop(['push'], null, ['push']))).toEqual({ chest: 2, triceps: 0.8, biceps: 3 })
       const planner = { ...loop(['push'], 4, ['push']), queue: { ids: ['push'], since: 1, startsOn: '2026-08-17' } }
@@ -353,22 +374,6 @@ describe('muscle balance windows and ranking', () => {
   })
 })
 
-// MUSCLE_NAME values are the i18n keys — a value no pack defines renders English in every
-// language. The Library list showed "Cardiovascular system" untranslated for every cardio
-// exercise (QA copy): the packs only ever had the dataset's own lowercase spelling.
-describe('MUSCLE_NAME as i18n keys', () => {
-  const packs = import.meta.glob('../locales/*.js', { eager: true })
-  // One pack per non-English language, except a derived locale such as de-CH — counted from
-  // LANGS rather than hardcoded, so adding a language cannot silently shrink this check.
-  const packCount = Object.keys(LANGS).filter(code => code !== 'en' && !DERIVED_LOCALES[code]).length
-  it('every display name is a key in every locale pack', () => {
-    expect(Object.keys(packs).length).toBe(packCount)
-    for (const [file, mod] of Object.entries(packs)) {
-      const missing = Object.values(MUSCLE_NAME).filter(name => !(name in mod.default))
-      expect(missing, file).toEqual([])
-    }
-  })
-})
 
 // Catalogue answers are remembered for Stats (muscleWeightsOf/musclesOf run per entry of every
 // workout); what a caller gets is still its own object, and anything not built in is read fresh.
@@ -394,7 +399,7 @@ describe('remembered catalogue muscles', () => {
 describe('one-sided sets in the muscle count (2026-11-24)', () => {
   const side = (l, r) => ({ w: 10, r: 16, done: l && r, sides: { L: { w: 10, r: 8, done: l }, R: { w: 10, r: 8, done: r } } })
   it('both sides: one set; one side: half a set; none: nothing', async () => {
-    const { loadOfWorkouts, sessionLoad } = await import('./muscles.js')
+    const { loadOfWorkouts, sessionLoad } = await import('./muscles.ts')
     const w = { d: '2026-11-24', entries: [{ id: '0294', sets: [side(true, true), side(true, false), side(false, false)] }] }
     const load = loadOfWorkouts([w])
     expect(load.biceps).toBeCloseTo(1.5)

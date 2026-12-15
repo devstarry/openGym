@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { tn, _setLangState } from './i18n-core.js'
+import { tn, _setLangState } from './i18n-core.ts'
 
 describe('tn() — plural forms from the pack', () => {
   afterEach(() => _setLangState('en', {}, null, null))

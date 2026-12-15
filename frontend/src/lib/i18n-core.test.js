@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { baseLang, derivePack, _setLangState, exerciseNameClass } from './i18n-core.js'
+import { baseLang, derivePack, _setLangState, exerciseNameClass } from './i18n-core.ts'
 
 describe('baseLang', () => {
   it('leaves every other language as itself', () => {

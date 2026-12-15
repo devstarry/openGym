@@ -1,7 +1,7 @@
 // Double progression read with RIR, end to end through nextPrescription (the rules themselves are
 // pinned in rir-rules.test.js): a saved history in, the next session's weight and reps out.
 import { describe, expect, it } from 'vitest'
-import { nextPrescription, readSession, DELOAD_AFTER } from './progression.js'
+import { nextPrescription, readSession, DELOAD_AFTER } from './progression.ts'
 import { STALLS_TO_DELOAD } from './rir-rules.js'
 
 const BENCH = '0025'   // barbell bench press

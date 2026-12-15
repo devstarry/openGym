@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from './active-workout-order.js'
 import { supersetFlowStep } from './supersetFlow.js'
-import { supersetUnits } from './history.js'
+import { supersetUnits } from './history.ts'
 
 const entry = (id, extra = {}) => ({
   id,
